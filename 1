@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>hcEV Bio-Foundry: Autonomous CNS Delivery</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Chosen Palette: Scientific Slate & Amber. Base: Slate-50. Accents: Indigo-900 (Logic/Merit), Teal-700 (Membrane Engineering), Amber-600 (ROS Trigger). -->
+    
+    <!-- Application Structure Plan: 
+         1. Executive Dashboard (Intellectual Merit): Highlights the "Quadlemma" and introduces Protease Engineering.
+         2. Interactive Architecture (Aims 1 & 2 + Cargo): A spatial exploration. Updated to include the Synergistic Payload (Neprilysin/BACE1-siRNA) and the Cathepsin B Occluding Loop engineering.
+         3. Simulation Lab (AND-Gate Logic): An interactive kinetic model testing the dual-responsive (ROS + pH) hypothesis, now explicitly tied to Cathepsin B dynamics.
+         4. Risk & Impact: Structured grid for contingencies (Proteinase K, TK linkages) and the 99% cost-reduction analysis. -->
+
+    <!-- Visualization & Content Choices: 
+         - The Quadlemma -> Compare -> Interactive Grid.
+         - Chassis Engineering -> Inform -> Dynamic Text Blocks + Schematic -> Explains ISC1 metabolic lock, Neprilysin payload, and Cathepsin B tuning. No SVG used.
+         - Shield Kinetics -> Change -> Chart.js Line Chart with H2O2 / pH Toggles -> Demonstrates the "AND-gate" logic with updated payload release descriptions.
+         - Economic Impact -> Compare -> Chart.js Bar Chart (Log Scale). -->
+
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body { font-family: 'Inter', system-ui, sans-serif; background-color: #f8fafc; color: #1e293b; }
+        
+        /* REQUIRED CHART CONTAINER STYLING */
+        .chart-container { 
+            position: relative; 
+            width: 100%; 
+            max-width: 800px; 
+            margin-left: auto; 
+            margin-right: auto; 
+            height: 350px; 
+            max-height: 400px; 
+        }
+
+        /* Interactive Vesicle Diagram Components */
+        .vesicle-stage {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            margin: 0 auto;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .layer-outer {
+            position: absolute; width: 100%; height: 100%; border-radius: 50%;
+            border: 6px dashed #d97706; background: rgba(217, 119, 6, 0.05);
+            transition: all 0.4s ease; cursor: pointer; z-index: 10;
+        }
+        .layer-middle {
+            position: absolute; width: 75%; height: 75%; border-radius: 50%;
+            border: 4px solid #0f766e; background: rgba(15, 118, 110, 0.1);
+            transition: all 0.4s ease; cursor: pointer; z-index: 20;
+        }
+        .layer-inner {
+            position: absolute; width: 45%; height: 45%; border-radius: 50%;
+            background: #1e3a8a; display: flex; align-items: center; justify-content: center; flex-direction: column;
+            color: white; font-weight: bold; text-align: center; font-size: 0.75rem;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 30;
+            transition: all 0.3s ease;
+        }
+        .layer-outer:hover { transform: scale(1.02); border-color: #f59e0b; background: rgba(217, 119, 6, 0.15); }
+        .layer-middle:hover { transform: scale(1.05); border-color: #14b8a6; background: rgba(15, 118, 110, 0.2); }
+        .layer-inner:hover { transform: scale(1.05); background: #312e81; }
+        
+        /* Tooltip custom styling */
+        .node-tag {
+            position: absolute; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: bold;
+            text-transform: uppercase; color: white; pointer-events: none; z-index: 40;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        /* Range Slider Styling */
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 18px; width: 18px; border-radius: 50%;
+            background: #4f46e5; cursor: pointer; margin-top: -7px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; background: #e2e8f0; border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Navigation -->
+    <nav class="bg-slate-900 text-white sticky top-0 z-50 border-b border-slate-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <div class="bg-indigo-600 px-2 py-1 rounded text-xs font-mono mr-3">NSF 2026</div>
+                    <span class="font-bold tracking-tight text-lg">hcEV Platform Architecture</span>
+                </div>
+                <div class="hidden md:flex space-x-6">
+                    <a href="#merit" class="text-sm text-slate-300 hover:text-white transition-colors">Intellectual Merit</a>
+                    <a href="#architecture" class="text-sm text-slate-300 hover:text-white transition-colors">Protease & Cargo Engineering</a>
+                    <a href="#aim2" class="text-sm text-slate-300 hover:text-white transition-colors">Gating Simulation</a>
+                    <a href="#outcomes" class="text-sm text-slate-300 hover:text-white transition-colors">Broader Impacts</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header Section -->
+    <header class="bg-white py-16 border-b border-slate-200">
+        <div class="max-w-5xl mx-auto px-4 text-center">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-slate-900 leading-tight">
+                Orthogonal Engineering of a <span class="text-amber-600">ROS-Responsive</span>, Non-Immunogenic Fungal EV Chassis
+            </h1>
+            <p class="mt-6 text-xl text-slate-600 leading-relaxed max-w-4xl mx-auto">
+                Overcoming the CNS <strong>"Quadlemma"</strong> through glycan-humanization, metabolic locking, and advanced Protease Engineering to deliver synergistic Neprilysin/siRNA therapeutics.
+            </p>
+        </div>
+    </header>
+
+    <!-- Intellectual Merit Section -->
+    <section id="merit" class="py-16 bg-slate-50">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="mb-10">
+                <h2 class="text-2xl font-bold text-slate-900 border-l-4 border-indigo-600 pl-4">Intellectual Merit: Navigating the CNS "Quadlemma"</h2>
+                <p class="mt-4 text-slate-600 max-w-4xl">
+                    The central bottleneck in neurobiology is the delivery of macromolecular therapeutics across the blood-brain barrier. Current vectors are constrained by a four-way biophysical pressure, lacking the autonomous logic required to navigate Alzheimer's microenvironments.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="text-indigo-600 font-black text-xl mb-2">01. Immunogenicity</div>
+                    <p class="text-sm text-slate-600">AAVs face pre-existing antibodies. <strong>Solution:</strong> Triple-KO (&Delta;OCH1/&Delta;MNN2/&Delta;MNN5) for glycan-stealth.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="text-indigo-600 font-black text-xl mb-2">02. Payload Capacity</div>
+                    <p class="text-sm text-slate-600">Viral packaging limits block synergistic therapy. <strong>Solution:</strong> Multi-modal fungal vesicles capable of co-delivering enzymes and siRNA.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="text-indigo-600 font-black text-xl mb-2">03. Sequestration</div>
+                    <p class="text-sm text-slate-600">LNPs are cleared hepatically. <strong>Solution:</strong> Bio-isosteric lipids with rCTB peptide brushes for high-avidity neuronal lipid-raft docking.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                    <div class="text-indigo-600 font-black text-xl mb-2">04. Scalability</div>
+                    <p class="text-sm text-slate-600">Mammalian culture costs &gt;$50k/L. <strong>Solution:</strong> Fungal fermentation establishes a Bio-Foundry at &lt;$500/L.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Aim 1 & Cargo Exploration -->
+    <section id="architecture" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
+                
+                <!-- Schematic -->
+                <div>
+                    <h3 class="text-2xl font-bold text-slate-900 mb-2">Interactive Platform Architecture</h3>
+                    <p class="text-slate-600 mb-8">Click the vesicle components to explore the advanced structural mechanics, moving beyond stochastic delivery to <strong>Protease Engineering</strong> and <strong>Synergistic Payloads</strong>.</p>
+                    
+                    <div class="vesicle-stage mt-12">
+                        <div class="layer-outer" onclick="showProtocol('aim2')" title="View Shield Dynamics"></div>
+                        <div class="layer-middle" onclick="showProtocol('aim1')" title="View Membrane & Protease Engineering"></div>
+                        <div class="layer-inner" onclick="showProtocol('core')" title="View Synergistic Cargo">
+                            <span>SYNERGISTIC</span>
+                            <span class="text-indigo-200 font-mono text-[10px] mt-1">NEP + siRNA</span>
+                        </div>
+                        
+                        <!-- Tags -->
+                        <div class="node-tag bg-amber-600 top-0 -left-6">Aim 2: PBA Shield</div>
+                        <div class="node-tag bg-teal-600 bottom-12 -right-8">Aim 1: &Delta;ISC1 Membrane</div>
+                        <div class="node-tag bg-indigo-600 top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 mt-10">Cargo Loading</div>
+                    </div>
+                </div>
+
+                <!-- Protocol Info -->
+                <div id="protocol-display" class="bg-slate-50 p-8 rounded-2xl border border-slate-200 min-h-[500px] transition-all duration-300 shadow-inner">
+                    <div class="flex items-center justify-center h-full text-slate-400 italic">
+                        Select a structural layer to review technical specifications...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Aim 2: Kinetics Simulation -->
+    <section id="aim2" class="py-16 bg-slate-800 text-slate-200 border-y border-slate-700">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-white">"Triple-Lock" Gating & Protease Activation</h2>
+                <p class="mt-4 text-slate-400 max-w-3xl mx-auto">
+                    Test the autonomous logic gate. The PBA-shield unspools at pathological ROS (H<sub>2</sub>O<sub>2</sub> &gt; 100&mu;M). Crucially, lysosomal acidity (pH 4.5) triggers the mutated <strong>Cathepsin B Occluding Loop</strong> to release the synergistic NEP/siRNA payload.
+                </p>
+            </div>
+
+            <div class="bg-slate-900 p-8 rounded-2xl shadow-xl border border-slate-700">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-12 items-center">
+                    <!-- Controls -->
+                    <div class="space-y-8">
+                        <div>
+                            <label class="block text-sm font-bold text-amber-500 uppercase tracking-wide mb-4">Oxidative Stress (H<sub>2</sub>O<sub>2</sub>)</label>
+                            <input type="range" id="h2o2-slider" min="0" max="500" value="10" class="w-full">
+                            <div class="flex justify-between text-xs font-mono text-slate-400 mt-2">
+                                <span>10µM (Systemic)</span>
+                                <span>500µM (Crisis)</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-bold text-teal-500 uppercase tracking-wide mb-4">Lysosomal Environment pH</label>
+                            <input type="range" id="ph-slider" min="4.0" max="7.4" step="0.1" value="7.4" class="w-full">
+                            <div class="flex justify-between text-xs font-mono text-slate-400 mt-2">
+                                <span>pH 4.0</span>
+                                <span>pH 7.4 (Blood)</span>
+                            </div>
+                        </div>
+
+                        <div id="logic-gate-indicator" class="p-6 rounded-xl border border-slate-700 bg-slate-800 transition-all duration-300">
+                            <div class="text-xs font-bold text-slate-400 uppercase mb-2">System Status</div>
+                            <div id="gate-title" class="text-xl font-black text-white">Systemically Locked</div>
+                            <p id="gate-desc" class="text-xs text-slate-400 mt-2">Chassis remains metabolically inert. PBA cage and Cathepsin B loop engaged.</p>
+                        </div>
+                    </div>
+
+                    <!-- Visualization -->
+                    <div class="lg:col-span-2">
+                        <div class="chart-container">
+                            <canvas id="kineticChart"></canvas>
+                        </div>
+                        <div class="mt-4 text-center text-xs text-slate-500 italic">
+                            Displays stoichiometric PBA unspooling (Amber) and pH-dependent Cathepsin B payload release (Indigo).
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Outcomes and Impacts -->
+    <section id="outcomes" class="py-16 bg-white">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                <!-- Research Contingencies -->
+                <div>
+                    <h3 class="text-2xl font-bold text-slate-900 mb-8 flex items-center">
+                        <span class="w-8 h-8 bg-indigo-100 text-indigo-700 rounded-lg flex items-center justify-center mr-3 text-sm font-bold">R</span>
+                        Risk Mitigation (Pivots)
+                    </h3>
+                    <div class="space-y-4">
+                        <div class="p-4 border border-slate-200 rounded-lg bg-white">
+                            <div class="flex justify-between font-bold text-sm text-slate-900">
+                                <span>Risk: Growth Stunting (&Delta;ISC1)</span>
+                                <span class="text-indigo-600 font-mono text-xs">PIVOT</span>
+                            </div>
+                            <p class="text-sm text-slate-600 mt-2">Utilize the <strong>GAL1 promoter toggle</strong> to decouple biomass expansion (on galactose) from metabolic inertness during harvest.</p>
+                        </div>
+                        <div class="p-4 border border-slate-200 rounded-lg bg-white">
+                            <div class="flex justify-between font-bold text-sm text-slate-900">
+                                <span>Risk: Premature Unspooling</span>
+                                <span class="text-indigo-600 font-mono text-xs">PIVOT</span>
+                            </div>
+                            <p class="text-sm text-slate-600 mt-2">Substitute PBA esters with <strong>Thioketal (TK) linkages</strong> to raise the ROS-threshold to &gt;250µM.</p>
+                        </div>
+                        <div class="p-4 border border-slate-200 rounded-lg bg-white">
+                            <div class="flex justify-between font-bold text-sm text-slate-900">
+                                <span>Risk: Residual Immunogenicity</span>
+                                <span class="text-indigo-600 font-mono text-xs">PIVOT</span>
+                            </div>
+                            <p class="text-sm text-slate-600 mt-2">Implement a post-isolation <strong>Proteinase K shaving</strong> step to aggressively excise any residual exogenous yeast proteins.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Broader Impacts -->
+                <div>
+                    <h3 class="text-2xl font-bold text-slate-900 mb-8 flex items-center">
+                        <span class="w-8 h-8 bg-teal-100 text-teal-700 rounded-lg flex items-center justify-center mr-3 text-sm font-bold">B</span>
+                        Economic Scalability & Equity
+                    </h3>
+                    
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="chart-container" style="height: 200px;">
+                            <canvas id="costChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-teal-50 rounded-xl border border-teal-100">
+                            <h4 class="font-bold text-teal-900 text-sm">Healthcare Equity</h4>
+                            <p class="text-xs text-teal-800 mt-2">Decoupling therapies from the $1M AAV price tag via a 99% reduction in bio-manufacturing costs.</p>
+                        </div>
+                        <div class="p-4 bg-blue-50 rounded-xl border border-blue-100">
+                            <h4 class="font-bold text-blue-900 text-sm">UGA Bio-Foundry</h4>
+                            <p class="text-xs text-blue-800 mt-2">Funding undergraduate modules at CCRC to train students in CRISPR glyco-engineering and MALDI-TOF MS.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-slate-900 text-slate-500 py-8 text-center text-xs border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4">
+            <p>© 2026 hcEV Bio-Foundry Proposal Interface. Prepared for NSF Review.</p>
+            <p class="mt-2 font-mono">CCRC UGA / Autonomous Neuro-Therapeutics / Protease Engineering Div.</p>
+        </div>
+    </footer>
+
+    <!-- JS Logic -->
+    <script>
+        // --- DATA OBJECTS ---
+        const protocols = {
+            aim1: {
+                title: "Aim 1: Chassis Humanization & Protease Tuning",
+                color: "text-teal-700",
+                badge: "CRISPR-Cas9 & Enzyme Mutagenesis",
+                content: `
+                    <div class="space-y-4 text-sm text-slate-600">
+                        <p><strong>Glycome Reprogramming:</strong> Triple-KO (&Delta;OCH1, &Delta;MNN2, &Delta;MNN5) to eliminate immunogenic mannose linkages.</p>
+                        <p><strong>Metabolic Lock:</strong> <i>ISC1</i> is placed under a <strong>GAL1 toggle</strong> to prevent conversion of synthetic lipids into pro-apoptotic Ceramide.</p>
+                        <div class="bg-teal-50 p-3 rounded border border-teal-100">
+                            <p class="font-bold text-teal-900 mb-1">Protease Engineering (Re-tuning the Lock):</p>
+                            <p class="text-teal-800">We utilize targeted mutagenesis of the <strong>Cathepsin B Occluding Loop</strong> (residues 110-128). Mutating key histidine residues (His110/His111) shortens the loop, reducing the gating effect and drastically increasing endopeptidase activity specifically at acidic pH.</p>
+                        </div>
+                    </div>
+                `
+            },
+            aim2: {
+                title: "Aim 2: The Triple-Lock Shield",
+                color: "text-amber-700",
+                badge: "ROS Gating & Avidity",
+                content: `
+                    <div class="space-y-4 text-sm text-slate-600">
+                        <p><strong>PBA-Pectin Matrix:</strong> 1:5 molar ratio of Phenylboronic Acid functionalized PEG-lipids to Sphagnan-pectin polymers.</p>
+                        <p><strong>Redox Trigger:</strong> Oxidative deboronylation triggers "Sol-to-Gel" unspooling in 15 mins at H<sub>2</sub>O<sub>2</sub> &gt; 100&mu;M.</p>
+                        <p><strong>High-Fidelity Targeting:</strong> Post-Proteinase K shaving, SPAAC Click Chemistry grafts 200-250 <strong>rCTB ligands</strong> per vesicle for precise GM1-ganglioside docking, avoiding steric masking via ROMP optimization.</p>
+                    </div>
+                `
+            },
+            core: {
+                title: "Synergistic Cargo Integration",
+                color: "text-indigo-900",
+                badge: "BACE1-siRNA & Neprilysin",
+                content: `
+                    <div class="space-y-4 text-sm text-slate-600">
+                        <p>Unlike AAVs, the fungal chassis provides vast multi-modal capacity. We leverage this to deliver a two-pronged <strong>Synergistic Payload</strong> targeting Alzheimer's pathology.</p>
+                        <div class="grid grid-cols-2 gap-4 my-2">
+                            <div class="bg-indigo-50 p-3 rounded border border-indigo-100">
+                                <span class="font-bold text-indigo-900 block mb-1">1. BACE1-siRNA</span>
+                                <span class="text-xs text-indigo-800">Halts the <em>de novo</em> production of new amyloid-beta proteins.</span>
+                            </div>
+                            <div class="bg-blue-50 p-3 rounded border border-blue-100">
+                                <span class="font-bold text-blue-900 block mb-1">2. Neprilysin (NEP)</span>
+                                <span class="text-xs text-blue-800">The "Cleanup Crew". Essential enzyme for degrading <em>existing</em> amyloid plaques.</span>
+                            </div>
+                        </div>
+                        <p><strong>Lipid Anchoring:</strong> Payloads are tethered via an acid-labile C5-acetal linkage (synthesized via Barton-McCombie deoxygenation & Sharpless Epoxidation), awaiting Cathepsin B endopeptidase cleavage.</p>
+                    </div>
+                `
+            }
+        };
+
+        // --- UI FUNCTIONS ---
+        function showProtocol(key) {
+            const data = protocols[key];
+            const display = document.getElementById('protocol-display');
+            display.style.opacity = 0;
+            
+            setTimeout(() => {
+                display.innerHTML = `
+                    <div class="animate-in fade-in slide-in-from-right-4 duration-300">
+                        <span class="px-2 py-1 bg-white border border-slate-200 rounded text-[10px] font-bold uppercase tracking-widest text-slate-500">${data.badge}</span>
+                        <h3 class="text-3xl font-black ${data.color} mt-3 mb-4">${data.title}</h3>
+                        ${data.content}
+                    </div>
+                `;
+                display.style.opacity = 1;
+            }, 200);
+        }
+
+        // --- CHARTING ---
+        // 1. Kinetic Logic Chart
+        Chart.defaults.color = '#94a3b8';
+        const ctxKinetic = document.getElementById('kineticChart').getContext('2d');
+        const h2o2Labels = Array.from({length: 51}, (_, i) => i * 10);
+        
+        const kineticChart = new Chart(ctxKinetic, {
+            type: 'line',
+            data: {
+                labels: h2o2Labels,
+                datasets: [
+                    {
+                        label: 'PBA Shield Unspooling (%)',
+                        data: h2o2Labels.map(v => 100 / (1 + Math.exp(-0.06 * (v - 120)))),
+                        borderColor: '#d97706',
+                        backgroundColor: 'rgba(217, 119, 6, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'Cathepsin B Payload Cleavage (%)',
+                        data: h2o2Labels.map(() => 0), // Dynamic
+                        borderColor: '#818cf8',
+                        backgroundColor: 'rgba(129, 140, 248, 0.2)',
+                        fill: true,
+                        borderDash: [5, 5],
+                        tension: 0.4,
+                        borderWidth: 2,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1' } } },
+                scales: {
+                    y: { min: 0, max: 100, grid: { color: '#334155' }, title: { display: true, text: 'System Response %', color: '#94a3b8' } },
+                    x: { grid: { color: '#334155' }, title: { display: true, text: 'Environmental H₂O₂ (µM)', color: '#94a3b8' } }
+                }
+            }
+        });
+
+        // Update logic gate based on sliders
+        const h2o2Slider = document.getElementById('h2o2-slider');
+        const phSlider = document.getElementById('ph-slider');
+
+        function updateGate() {
+            const h2o2 = parseFloat(h2o2Slider.value);
+            const ph = parseFloat(phSlider.value);
+            
+            const gateBox = document.getElementById('logic-gate-indicator');
+            const gateTitle = document.getElementById('gate-title');
+            const gateDesc = document.getElementById('gate-desc');
+
+            const unspooled = h2o2 > 100;
+            // Cathepsin B mutation increases activity significantly below pH 5.5
+            const internalized = ph <= 5.5;
+
+            // Update Release Curve on Chart
+            const releaseData = h2o2Labels.map(v => {
+                const unspoolFactor = 1 / (1 + Math.exp(-0.06 * (v - 120)));
+                // Exponential increase in cleavage as pH drops below 6.0 due to His110/111 mutation
+                let phFactor = 0;
+                if (ph <= 6.0) {
+                    phFactor = Math.pow((6.0 - ph) / 2.0, 1.5); // Accellerated cleavage curve
+                }
+                return Math.min(100, unspoolFactor * Math.min(1, phFactor) * 100);
+            });
+            kineticChart.data.datasets[1].data = releaseData;
+            kineticChart.update('none');
+
+            if (unspooled && internalized) {
+                gateBox.className = "p-6 rounded-xl border border-indigo-500 bg-indigo-900/40 transition-all duration-300";
+                gateTitle.innerText = "Payload Released";
+                gateTitle.className = "text-xl font-black text-indigo-400";
+                gateDesc.innerHTML = "Mutated Cathepsin B loop active at acidic pH. Synergistic <strong>Neprilysin & BACE1-siRNA</strong> released into cytoplasm.";
+            } else if (unspooled) {
+                gateBox.className = "p-6 rounded-xl border border-amber-500 bg-amber-900/20 transition-all duration-300";
+                gateTitle.innerText = "Shield Open / Docking";
+                gateTitle.className = "text-xl font-black text-amber-500";
+                gateDesc.innerText = "Oxidative trigger met. rCTB ligands exposed. Awaiting lysosomal internalization (pH drop) for payload release.";
+            } else {
+                gateBox.className = "p-6 rounded-xl border border-slate-600 bg-slate-800 transition-all duration-300";
+                gateTitle.innerText = "Systemically Locked";
+                gateTitle.className = "text-xl font-black text-slate-300";
+                gateDesc.innerText = "PBA cage intact. Occluding loop masks endopeptidase activity at neutral pH.";
+            }
+        }
+
+        h2o2Slider.addEventListener('input', updateGate);
+        phSlider.addEventListener('input', updateGate);
+
+        // 2. Cost Chart
+        const ctxCost = document.getElementById('costChart').getContext('2d');
+        new Chart(ctxCost, {
+            type: 'bar',
+            data: {
+                labels: ['Mammalian (AAVs)', 'Fungal (hcEVs)'],
+                datasets: [{
+                    data: [50000, 500],
+                    backgroundColor: ['#94a3b8', '#0f766e'],
+                    borderRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { 
+                        type: 'logarithmic', 
+                        title: { display: true, text: 'Cost ($ per Liter)', color: '#64748b' },
+                        grid: { display: false }
+                    },
+                    y: { grid: { display: false } }
+                }
+            }
+        });
+
+        // Initialize display
+        window.onload = () => {
+            showProtocol('core'); // Show the new synergistic payload first
+            updateGate();
+        };
+
+    </script>
+</body>
+</html>
